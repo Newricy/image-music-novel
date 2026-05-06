@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>絵から生まれる音楽と物語</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@300;400&family=DM+Mono:wght@300;400&family=Syne:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f7f6f2;
+    --surface: #ffffff;
+    --surface2: #f0ede8;
+    --border: rgba(0,0,0,0.1);
+    --border2: rgba(0,0,0,0.18);
+    --text: #1a1816;
+    --text2: #6b6760;
+    --text3: #9e9b96;
+    --accent: #534AB7;
+    --accent-light: #EEEDFE;
+    --accent-mid: #7F77DD;
+    --teal: #0F6E56;
+    --teal-light: #E1F5EE;
+    --danger: #c0392b;
+    --danger-light: #fdf0ef;
+    --radius: 10px;
+    --radius-lg: 14px;
+  }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  .shell {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 5rem;
+  }
+
+  .hdr { text-align: center; margin-bottom: 2.5rem; }
+  .hdr h1 { font-size: 28px; font-weight: 400; letter-spacing: .18em; margin-bottom: 6px; }
+  .hdr p { font-size: 12px; color: var(--text2); letter-spacing: .08em; }
+  .rule { width: 40px; height: 1px; background: var(--border2); margin: 14px auto; }
+
+  .drop {
+    border: 1.5px dashed var(--border2);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    padding: 3rem 2rem;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .2s, background .2s;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 210px;
+  }
+  .drop:hover, .drop.over { border-color: var(--accent); background: var(--accent-light); }
+  .drop.has-img { padding: .75rem; border-style: solid; border-color: var(--border); }
+  .drop-ico {
+    width: 52px; height: 52px; border-radius: 50%;
+    background: var(--surface2);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .drop-ico svg { width: 24px; height: 24px; stroke: var(--text3); fill: none; stroke-width: 1.5; }
+  .drop-lbl { font-size: 14px; color: var(--text2); }
+  .drop-hint { font-size: 11px; color: var(--text3); }
+  #prev { max-width: 100%; max-height: 340px; border-radius: var(--radius); display: none; object-fit: contain; }
+  #fi { display: none; }
+
+  .chg-btn {
+    font-size: 11px; color: var(--text2);
+    background: none; border: 1px solid var(--border2);
+    border-radius: var(--radius); padding: 5px 12px;
+    cursor: pointer; margin-top: 8px; display: none;
+  }
+  .chg-btn.vis { display: inline-block; }
+
+  .opts { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 14px; }
+  .opts label { font-size: 12px; color: var(--text2); }
+  .opts select {
+    font-size: 12px; padding: 5px 10px;
+    border: 1px solid var(--border2); border-radius: var(--radius);
+    background: var(--surface); color: var(--text); cursor: pointer;
+  }
+
+  .gbtn {
+    display: block; width: 100%; margin-top: 16px;
+    padding: 14px; font-family: 'Syne', sans-serif;
+    font-size: 14px; letter-spacing: .14em; font-weight: 400;
+    background: var(--accent); color: #fff;
+    border: none; border-radius: var(--radius); cursor: pointer;
+    transition: background .15s, opacity .15s;
+  }
+  .gbtn:hover { background: #3C3489; }
+  .gbtn:disabled { opacity: .35; cursor: not-allowed; }
+
+  .lbar { height: 2px; background: var(--surface2); border-radius: 2px; margin-top: 12px; overflow: hidden; display: none; }
+  .lbar.on { display: block; }
+  .lbar-inner { height: 100%; width: 0%; background: var(--accent-mid); transition: width .5s ease; }
+  .stxt { text-align: center; font-size: 12px; color: var(--text2); margin-top: 8px; min-height: 18px; letter-spacing: .04em; }
+  .errtxt {
+    font-size: 11px; color: var(--danger);
+    background: var(--danger-light); border: 1px solid rgba(192,57,43,.2);
+    padding: 10px 14px; border-radius: var(--radius);
+    margin-top: 10px; display: none; line-height: 1.7;
+    font-family: 'DM Mono', monospace; word-break: break-all;
+  }
+  .errtxt.vis { display: block; }
+
+  .out-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; margin-top: 1.75rem; }
+  @media (max-width: 600px) { .out-grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+    display: none;
+  }
+  .card.vis { display: block; }
+
+  .card-hd {
+    display: flex; align-items: center; gap: 10px;
+    padding: 13px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .card-ico {
+    width: 30px; height: 30px; border-radius: var(--radius);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; flex-shrink: 0;
+  }
+  .card-ico.m { background: var(--accent-light); color: var(--accent); }
+  .card-ico.n { background: var(--teal-light); color: var(--teal); }
+  .card-ttl { font-size: 12px; font-weight: 700; letter-spacing: .06em; }
+  .card-bd { padding: 16px; }
+
+  .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 12px; }
+  .tag {
+    font-size: 10px; padding: 3px 9px; border-radius: 20px;
+    background: var(--surface2); color: var(--text2);
+    border: 1px solid var(--border);
+  }
+
+  .notation {
+    font-family: 'DM Mono', monospace; font-size: 10px;
+    line-height: 1.9; color: var(--text2);
+    background: var(--surface2); border-radius: var(--radius);
+    padding: 10px 12px; white-space: pre-wrap;
+    word-break: break-all; margin-bottom: 12px; min-height: 60px;
+  }
+
+  .player { background: var(--surface2); border-radius: var(--radius); padding: 12px 14px; }
+  .player-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .pbtn {
+    width: 38px; height: 38px; border-radius: 50%;
+    background: var(--accent); border: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: background .15s;
+  }
+  .pbtn:hover { background: #3C3489; }
+  .pbtn:disabled { background: var(--border); cursor: not-allowed; }
+  .pbtn svg { width: 15px; height: 15px; fill: #fff; }
+  .pbtn .stop-ic { display: none; }
+  .pbtn.playing .play-ic { display: none; }
+  .pbtn.playing .stop-ic { display: block; }
+  .prog-wrap { flex: 1; }
+  .prog-bar { height: 3px; background: var(--border2); border-radius: 2px; overflow: hidden; margin-bottom: 5px; }
+  .prog-fill { height: 100%; width: 0%; background: var(--accent-mid); border-radius: 2px; transition: width .15s linear; }
+  .prog-time { font-size: 10px; color: var(--text3); font-family: 'DM Mono', monospace; }
+
+  .ctrl { display: flex; align-items: center; gap: 8px; margin-top: 7px; }
+  .ctrl label { font-size: 10px; color: var(--text3); white-space: nowrap; min-width: 36px; }
+  .ctrl input[type=range] {
+    flex: 1; -webkit-appearance: none; height: 3px;
+    background: var(--border2); border-radius: 2px; outline: none;
+  }
+  .ctrl input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 14px; height: 14px;
+    border-radius: 50%; background: var(--accent); cursor: pointer;
+  }
+  .ctrl-val { font-size: 10px; color: var(--text2); font-family: 'DM Mono', monospace; min-width: 32px; }
+
+  .waveform { display: flex; align-items: flex-end; gap: 2px; height: 30px; margin-top: 12px; }
+  .wbar { flex: 1; background: #AFA9EC; border-radius: 1px; min-height: 3px; transition: height .1s; }
+
+  .novel-txt {
+    font-family: 'Noto Serif JP', serif;
+    font-size: 13.5px; line-height: 2.2;
+    color: var(--text); white-space: pre-wrap;
+    letter-spacing: .04em;
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <div class="hdr">
+    <h1>絵から生まれる音楽と物語</h1>
+    <div class="rule"></div>
+    <p>画像をアップロードすると、AIが音楽を演奏し小説を生成します</p>
+  </div>
+
+  <div class="drop" id="drop" onclick="document.getElementById('fi').click()">
+    <div class="drop-ico" id="di">
+      <svg viewBox="0 0 24 24"><path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+    </div>
+    <p class="drop-lbl" id="dl">画像をドロップ、またはクリックして選択</p>
+    <p class="drop-hint" id="dh">JPG / PNG / WEBP</p>
+    <img id="prev" alt="preview">
+  </div>
+  <input type="file" id="fi" accept="image/*">
+  <div style="text-align:center">
+    <button class="chg-btn" id="chg" onclick="document.getElementById('fi').click()">画像を変更</button>
+  </div>
+
+  <div class="opts">
+    <label>ジャンル：</label>
+    <select id="genre">
+      <option value="auto">自動</option>
+      <option value="classical">クラシック</option>
+      <option value="jazz">ジャズ</option>
+      <option value="folk">フォーク</option>
+      <option value="waltz">ワルツ</option>
+    </select>
+    <label style="margin-left:6px">小説：</label>
+    <select id="style">
+      <option value="auto">自動</option>
+      <option value="literary">純文学</option>
+      <option value="mystery">ミステリー</option>
+      <option value="fantasy">ファンタジー</option>
+      <option value="poem">詩的散文</option>
+    </select>
+  </div>
+
+  <button class="gbtn" id="gbtn" disabled onclick="generate()">✦ 音楽と小説を生成する</button>
+  <div class="lbar" id="lbar"><div class="lbar-inner" id="lbi"></div></div>
+  <p class="stxt" id="stxt"></p>
+  <div class="errtxt" id="errtxt"></div>
+
+  <div class="out-grid">
+    <div class="card" id="mcard">
+      <div class="card-hd">
+        <div class="card-ico m">♪</div>
+        <span class="card-ttl">生成された音楽</span>
+      </div>
+      <div class="card-bd">
+        <div class="tags" id="mtags"></div>
+        <div class="notation" id="mnot"></div>
+        <div class="player">
+          <div class="player-row">
+            <button class="pbtn" id="pbtn" onclick="togglePlay()" disabled>
+              <svg class="play-ic" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+              <svg class="stop-ic" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12"/></svg>
+            </button>
+            <div class="prog-wrap">
+              <div class="prog-bar"><div class="prog-fill" id="pfill"></div></div>
+              <div class="prog-time" id="ptime">0:00 / 0:00</div>
+            </div>
+          </div>
+          <div class="ctrl">
+            <label>音量</label>
+            <input type="range" id="vol" min="0" max="100" value="60" step="1" oninput="setVol(this.value)">
+          </div>
+          <div class="ctrl">
+            <label>テンポ</label>
+            <input type="range" id="tempo" min="40" max="200" value="120" step="1" oninput="setTempo(this.value)">
+            <span class="ctrl-val" id="tval">120</span>
+          </div>
+        </div>
+        <div class="waveform" id="waveform"></div>
+      </div>
+    </div>
+
+    <div class="card" id="ncard">
+      <div class="card-hd">
+        <div class="card-ico n">✍</div>
+        <span class="card-ttl">生成された小説</span>
+      </div>
+      <div class="card-bd">
+        <div class="tags" id="ntags"></div>
+        <div class="novel-txt" id="ntxt"></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script>
+let imgB64=null,imgType=null,busy=false;
+let audioCtx=null,gainNode=null,sources=[],totalDur=0,startTime=0;
+let tempo=120,vol=60,isPlaying=false,parsedNotes=[],rafId=null;
+
+const drop=document.getElementById('drop');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');const f=e.dataTransfer.files[0];if(f&&f.type.startsWith('image/'))loadImg(f)});
+document.getElementById('fi').addEventListener('change',e=>{if(e.target.files[0])loadImg(e.target.files[0])});
+
+function loadImg(f){
+  const r=new FileReader();
+  r.onload=ev=>{
+    const d=ev.target.result;
+    imgB64=d.split(',')[1];imgType=f.type;
+    const p=document.getElementById('prev');
+    p.src=d;p.style.display='block';
+    ['di','dl','dh'].forEach(id=>document.getElementById(id).style.display='none');
+    drop.classList.add('has-img');
+    document.getElementById('chg').classList.add('vis');
+    document.getElementById('gbtn').disabled=false;
+    clearErr();stopAudio();
+    document.getElementById('mcard').classList.remove('vis');
+    document.getElementById('ncard').classList.remove('vis');
+  };
+  r.readAsDataURL(f);
+}
+
+function setVol(v){vol=+v;if(gainNode)gainNode.gain.setTargetAtTime(v/100,audioCtx.currentTime,.01)}
+function setTempo(v){tempo=+v;document.getElementById('tval').textContent=v}
+function showErr(msg){const e=document.getElementById('errtxt');e.innerHTML=msg;e.classList.add('vis')}
+function clearErr(){const e=document.getElementById('errtxt');e.innerHTML='';e.classList.remove('vis')}
+function setStatus(t){document.getElementById('stxt').textContent=t}
+function fmt(s){s=Math.max(0,s);return Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0')}
+
+async function generate(){
+  if(!imgB64||busy)return;
+  busy=true;stopAudio();clearErr();
+  document.getElementById('gbtn').disabled=true;
+  const lb=document.getElementById('lbar'),lbi=document.getElementById('lbi');
+  lb.classList.add('on');lbi.style.width='15%';
+  setStatus('画像を分析しています...');
+
+  const genre=document.getElementById('genre').value;
+  const style=document.getElementById('style').value;
+  const gh=genre==='auto'?'':` ジャンル:${genre}。`;
+  const sh=style==='auto'?'':` 小説スタイル:${style}。`;
+
+  lbi.style.width='45%';
+  setStatus('音楽と小説を生成中...');
+
+  const systemPrompt=`画像から音楽と小説を生成するAI。必ず有効なJSONのみ返す。説明文・マークダウン・コードブロック禁止。
+
+返すJSON（厳守）:
+{"music":{"title":"タイトル","key":"Cmaj","meter":"4/4","bpm":100,"notes":"C2 D2 E2 F2 | G4 E4 | F2 E2 D2 C2 | G8 |","tags":["タグ1","タグ2"]},"novel":{"text":"小説本文（250〜350文字）","tags":["タグ1","タグ2"]},"mood":["雰囲気1","雰囲気2"]}
+
+notesルール（厳守）:
+- 音符: C D E F G A B（中音域）c d e f g a b（高音域）z（休符）
+- 長さ: なし=8分, 2=4分, 4=2分, 8=全音符
+- 小節線 | で区切る。8〜12小節。
+- 使える文字は上記と半角スペースと|のみ。^ _ [ ] ( ) : 禁止。`;
+
+  const userPrompt=`この画像の雰囲気・色彩・構図から音楽と小説を生成してください。${gh}${sh}JSONのみ返答。`;
+
+  try{
+    lbi.style.width='65%';
+    // ローカルのNetlify Functionを経由してAPIを呼ぶ
+    const res=await fetch('/api/generate',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-opus-4-6',
+        max_tokens:1000,
+        system:systemPrompt,
+        messages:[{role:'user',content:[
+          {type:'image',source:{type:'base64',media_type:imgType,data:imgB64}},
+          {type:'text',text:userPrompt}
+        ]}]
+      })
+    });
+
+    lbi.style.width='85%';
+    if(!res.ok){
+      const errData=await res.json().catch(()=>({}));
+      throw new Error(`APIエラー ${res.status}: ${JSON.stringify(errData)}`);
+    }
+
+    const data=await res.json();
+    if(!data.content||!data.content.length)throw new Error('APIレスポンスが空です。');
+
+    const raw=data.content.map(i=>i.text||'').join('').trim();
+    let jsonStr=raw;
+    const fence=raw.match(/```(?:json)?\s*([\s\S]*?)```/);
+    if(fence)jsonStr=fence[1].trim();
+    const b1=jsonStr.indexOf('{'),b2=jsonStr.lastIndexOf('}');
+    if(b1>-1&&b2>-1)jsonStr=jsonStr.slice(b1,b2+1);
+
+    let result;
+    try{result=JSON.parse(jsonStr);}
+    catch(pe){throw new Error('JSON解析失敗。レスポンス:\n'+raw.slice(0,400));}
+    if(!result.music||!result.novel)throw new Error('JSON構造が不正: '+JSON.stringify(result).slice(0,200));
+
+    lbi.style.width='100%';
+    setStatus('');
+    renderResult(result);
+  }catch(e){
+    showErr('エラー詳細: '+e.message);
+    setStatus('');
+    console.error(e);
+  }
+
+  lb.classList.remove('on');lbi.style.width='0%';
+  busy=false;
+  document.getElementById('gbtn').disabled=false;
+}
+
+function renderResult(r){
+  const m=r.music||{},n=r.novel||{};
+  document.getElementById('mnot').textContent=`X:1\nT:${m.title||'無題'}\nM:${m.meter||'4/4'}\nL:1/8\nQ:${m.bpm||120}\nK:${m.key||'Cmaj'}\n${m.notes||''}`;
+  renderTags('mtags',m.tags||[]);
+  renderTags('ntags',(n.tags||[]).concat(r.mood||[]));
+  document.getElementById('ntxt').textContent=n.text||'';
+  document.getElementById('mcard').classList.add('vis');
+  document.getElementById('ncard').classList.add('vis');
+  tempo=m.bpm||120;
+  document.getElementById('tempo').value=tempo;
+  document.getElementById('tval').textContent=tempo;
+  parsedNotes=parseNotes(m.notes||'',m.key||'Cmaj');
+  buildWaveform(parsedNotes.length);
+  document.getElementById('pbtn').disabled=parsedNotes.length===0;
+}
+
+function renderTags(id,tags){
+  const el=document.getElementById(id);el.innerHTML='';
+  (tags||[]).forEach(t=>{const s=document.createElement('span');s.className='tag';s.textContent=t;el.appendChild(s)});
+}
+
+const NM={C:0,D:2,E:4,F:5,G:7,A:9,B:11,c:12,d:14,e:16,f:17,g:19,a:21,b:23};
+const KS={Cmaj:{},Gmaj:{F:1},Dmaj:{F:1,C:1},Amaj:{F:1,C:1,G:1},Emaj:{F:1,C:1,G:1,D:1},Fmaj:{B:-1},Bbmaj:{B:-1,E:-1},Ebmaj:{B:-1,E:-1,A:-1},Amin:{},Emin:{F:1},Dmin:{B:-1},Gmin:{B:-1,E:-1}};
+
+function parseNotes(str,key){
+  const sig=KS[key]||{};
+  const clean=str.replace(/\|/g,' ').replace(/[^A-Ga-gz0-9\/\s]/g,'').trim();
+  const tokens=clean.match(/[A-Ga-gz][0-9\/]*/g)||[];
+  return tokens.map(tok=>{
+    const ch=tok[0],dur=parseDur(tok.slice(1));
+    if(ch==='z')return{freq:0,dur};
+    if(NM[ch]===undefined)return null;
+    let semi=NM[ch];
+    const oct=ch===ch.toLowerCase()?5:4;
+    if(sig[ch.toUpperCase()])semi+=sig[ch.toUpperCase()];
+    return{freq:440*Math.pow(2,(semi+oct*12-69)/12),dur};
+  }).filter(Boolean);
+}
+
+function parseDur(s){
+  if(!s)return 1;
+  if(s==='/'||s==='/2')return 0.5;
+  if(s==='/4')return 0.25;
+  const n=parseFloat(s);return isNaN(n)?1:n;
+}
+
+function buildWaveform(count){
+  const wf=document.getElementById('waveform');wf.innerHTML='';
+  const n=Math.min(Math.max(count,24),64);
+  for(let i=0;i<n;i++){const b=document.createElement('div');b.className='wbar';b.style.height='3px';wf.appendChild(b);}
+}
+
+function animWave(on){
+  document.querySelectorAll('.wbar').forEach(b=>{
+    b.style.height=(on?(Math.random()*22+4):3)+'px';
+    b.style.background=on?'#7F77DD':'#AFA9EC';
+  });
+}
+
+function getCtx(){
+  if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+  if(!gainNode){gainNode=audioCtx.createGain();gainNode.gain.value=vol/100;gainNode.connect(audioCtx.destination);}
+  return audioCtx;
+}
+
+function togglePlay(){if(isPlaying)stopAudio();else playAudio();}
+
+function playAudio(){
+  if(!parsedNotes.length)return;
+  const ctx=getCtx();
+  if(ctx.state==='suspended')ctx.resume();
+  stopAudio();isPlaying=true;
+  document.getElementById('pbtn').classList.add('playing');
+  const unit=(60/tempo)/2;
+  let t=ctx.currentTime+0.05;
+  totalDur=0;sources=[];
+  parsedNotes.forEach(n=>{
+    const d=n.dur*unit;
+    if(n.freq>0){
+      const osc=ctx.createOscillator(),env=ctx.createGain();
+      osc.type='triangle';osc.frequency.value=n.freq;
+      env.gain.setValueAtTime(0,t);
+      env.gain.linearRampToValueAtTime(0.65,t+Math.min(0.025,d*0.15));
+      env.gain.setValueAtTime(0.55,t+d*0.55);
+      env.gain.linearRampToValueAtTime(0.001,t+d-0.01);
+      osc.connect(env);env.connect(gainNode);
+      osc.start(t);osc.stop(t+d);
+      sources.push(osc);
+    }
+    t+=d;totalDur+=d;
+  });
+  startTime=ctx.currentTime+0.05;
+  tickProgress();
+  setTimeout(()=>{if(isPlaying)stopAudio();},totalDur*1000+400);
+}
+
+function stopAudio(){
+  isPlaying=false;
+  const btn=document.getElementById('pbtn');if(btn)btn.classList.remove('playing');
+  sources.forEach(s=>{try{s.stop();}catch(e){}});sources=[];
+  if(rafId)cancelAnimationFrame(rafId);rafId=null;
+  document.getElementById('pfill').style.width='0%';
+  if(totalDur>0)document.getElementById('ptime').textContent='0:00 / '+fmt(totalDur);
+  animWave(false);
+}
+
+function tickProgress(){
+  if(!isPlaying)return;
+  const el=audioCtx.currentTime-startTime;
+  const pct=Math.min(el/totalDur*100,100);
+  document.getElementById('pfill').style.width=pct+'%';
+  document.getElementById('ptime').textContent=fmt(el)+' / '+fmt(totalDur);
+  animWave(true);
+  if(el<totalDur)rafId=requestAnimationFrame(tickProgress);
+  else stopAudio();
+}
+</script>
+</body>
+</html>
